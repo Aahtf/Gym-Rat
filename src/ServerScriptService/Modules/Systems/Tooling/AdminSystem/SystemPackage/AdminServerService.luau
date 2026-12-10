@@ -4,6 +4,12 @@ const AdminSharedService = require("./AdminSharedService")
 const DataServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
 )
+const NotificationServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NotificationSystem/SystemPackage/NotificationServerService"
+)
+const NotificationTypes = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NotificationSystem/SystemPackage/NotificationTypes"
+)
 
 const CONFIRMATION = "confirm"
 
@@ -65,6 +71,21 @@ function Module:ResetData(executor: Player, target: Player, confirmation: string
 	end
 
 	return `{target.Name}'s data is back to the start`
+end
+
+--[[
+	Shows a toast on the target's screen. kind is good, warning, or info in
+	any case; anything else sends nothing.
+]]
+function Module:Notify(executor: Player, target: Player, kind: string, message: string): string
+	logCommand(executor, "notify", target, `{kind} "{message}"`)
+	const validKind: NotificationTypes.Kind? = NotificationTypes.toKind(kind)
+	if not validKind then
+		return `"{kind}" isn't a kind. Use good, warning, or info.`
+	end
+
+	NotificationServerService:NotifyPlayer(target, validKind, message)
+	return `Sent {target.Name} a {string.lower(validKind)} toast`
 end
 
 return Module
