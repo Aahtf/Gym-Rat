@@ -47,7 +47,7 @@ jobs:
         run: >-
           luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json
           --definitions:@roblox=globalTypes.None.d.luau
-          --ignore="**/roblox_packages/**" src
+          --ignore="**/roblox_packages/**" --ignore="**/roblox_server_packages/**" src
       - name: selene
         run: selene src tools
       - name: StyLua
