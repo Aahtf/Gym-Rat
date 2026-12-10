@@ -19,10 +19,20 @@ const SMALL_TOUCH_SCREEN = 500
 const SMALL_JUMP_TOP = 90
 const LARGE_JUMP_TOP = 210
 const EDGE = 12
+-- How long a "+$50" stays beside the cash panel, restarted by each change.
+const CASH_CHANGE_SECONDS = 1.5
+-- Below this width, in UI units, the widest float can't fit between the cash
+-- panel and the clock, so it moves to the panel's left.
+const NARROW_WIDTH = 800
 
 -- Until the systems that own these values feed them in, the HUD shows a fresh
 -- player's start.
 local cash = source(0)
+local cashChange = source(nil :: HudView.CashChangeData?)
+-- The first balance is the starting point, not a change to float.
+local hasCash = false
+local lastCashChangeId = 0
+local cashChangeExpiry: thread? = nil
 local phase = source("Day" :: HudFormat.Phase)
 local secondsLeft = source(6 * 60)
 local bagCount = source(0)
@@ -53,6 +63,11 @@ local function bagBottomOffset(): number
 	return jumpTop + EDGE
 end
 
+local function cashChangeSide(): "Left" | "Right"
+	const width = Screen.viewport().X / Screen.uiScale()
+	return if width < NARROW_WIDTH then "Left" else "Right"
+end
+
 local function app(): ScreenGui
 	return create("ScreenGui")({
 		Name = "Hud",
@@ -61,6 +76,8 @@ local function app(): ScreenGui
 		create("UIScale")({ Scale = Screen.uiScale }),
 		HudView({
 			Cash = cash,
+			CashChange = cashChange,
+			CashChangeSide = cashChangeSide,
 			Phase = phase,
 			SecondsLeft = secondsLeft,
 			BagCount = bagCount,
@@ -82,6 +99,37 @@ local function app(): ScreenGui
 			ReducedMotion = isReducedMotion,
 		}),
 	})
+end
+
+local function floatCashChange(delta: number)
+	const current = cashChange()
+	if current then
+		cashChange({ Id = current.Id, Amount = current.Amount + delta })
+	else
+		lastCashChangeId += 1
+		cashChange({ Id = lastCashChangeId, Amount = delta })
+	end
+
+	if cashChangeExpiry then
+		task.cancel(cashChangeExpiry)
+	end
+	cashChangeExpiry = task.delay(CASH_CHANGE_SECONDS, function()
+		cashChangeExpiry = nil
+		cashChange(nil)
+	end)
+end
+
+--[[
+	Shows the player's cash. Every change after the first floats beside the
+	panel; changes within a float's time add up into it.
+]]
+function Module:SetCash(amount: number)
+	const delta = amount - cash()
+	cash(amount)
+	if hasCash and delta ~= 0 then
+		floatCashChange(delta)
+	end
+	hasCash = true
 end
 
 --[[

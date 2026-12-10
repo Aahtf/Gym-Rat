@@ -6,6 +6,7 @@ const HudFormat = require("./HudFormat")
 const HudTheme = require("./HudTheme")
 const AdminButton = require("@self/_AdminButton")
 const BagPanel = require("@self/_BagPanel")
+const CashFloat = require("@self/_CashFloat")
 const CashPanel = require("@self/_CashPanel")
 const ClockPanel = require("@self/_ClockPanel")
 const Parts = require("@self/_Parts")
@@ -26,9 +27,16 @@ const METERS_HEIGHT = 2 * Parts.PANEL_HEIGHT + Parts.GAP
 type Value<T> = T | () -> T
 
 export type ToastData = Toast.ToastData
+export type CashChangeData = CashFloat.CashChangeData
 
 export type Props = {
 	Cash: Value<number>,
+	-- The latest change in cash, floated beside the panel. The same Id with a
+	-- new amount, as when changes add up, updates the float in place.
+	CashChange: Value<CashChangeData?>,
+	-- Left on screens too narrow to fit it between the cash panel and the
+	-- clock.
+	CashChangeSide: Value<CashFloat.Side>,
 	Phase: Value<HudFormat.Phase>,
 	SecondsLeft: Value<number>,
 	BagCount: Value<number>,
@@ -46,7 +54,8 @@ export type Props = {
 	-- with new text, such as a repeat count, updates it in place.
 	Toast: Value<ToastData?>,
 	ToastActivated: () -> (),
-	-- Fade toasts without sliding them, for players who turn motion down.
+	-- Fade toasts and cash floats without moving them, for players who turn
+	-- motion down.
 	ReducedMotion: Value<boolean>,
 }
 
@@ -75,8 +84,11 @@ local function HudView(props: Props): Frame
 
 		CashPanel({
 			Cash = props.Cash,
+			CashChange = props.CashChange,
 			Theme = theme,
-			Position = UDim2.new(0.5, 0, 0, EDGE),
+			ReducedMotion = props.ReducedMotion,
+			ChangeSide = props.CashChangeSide,
+			Top = EDGE,
 		}),
 		ClockPanel({
 			Phase = props.Phase,

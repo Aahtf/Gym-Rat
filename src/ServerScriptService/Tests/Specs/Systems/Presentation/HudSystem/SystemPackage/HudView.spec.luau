@@ -19,6 +19,8 @@ local function buildHud(overrides: Overrides): (Frame, () -> ())
 	local destroy, hud = Vide.root(function()
 		return HudView({
 			Cash = 1250,
+			CashChange = nil,
+			CashChangeSide = "Right",
 			Phase = "Day",
 			SecondsLeft = 150,
 			BagCount = 3,

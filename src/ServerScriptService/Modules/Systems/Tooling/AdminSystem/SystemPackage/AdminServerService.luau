@@ -1,6 +1,9 @@
 --!strict
 
 const AdminSharedService = require("./AdminSharedService")
+const CurrencyServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CurrencySystem/SystemPackage/CurrencyServerService"
+)
 const DataServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
 )
@@ -33,13 +36,14 @@ end
 ]]
 function Module:GiveCash(executor: Player, target: Player, amount: number): string
 	logCommand(executor, "givecash", target, tostring(amount))
-	const data = DataServerService:GetData(target)
-	if not data then
+	const balance = CurrencyServerService:GetBalance(target)
+	if not balance then
 		return `{target.Name}'s data hasn't loaded`
 	end
 
-	data.Cash = math.max(0, data.Cash + amount)
-	return `{target.Name} now has {data.Cash} cash`
+	const newBalance = math.max(0, balance + amount)
+	CurrencyServerService:SetBalance(target, newBalance)
+	return `{target.Name} now has {newBalance} cash`
 end
 
 --[[
@@ -47,13 +51,11 @@ end
 ]]
 function Module:SetCash(executor: Player, target: Player, amount: number): string
 	logCommand(executor, "setcash", target, tostring(amount))
-	const data = DataServerService:GetData(target)
-	if not data then
+	if not CurrencyServerService:SetBalance(target, amount) then
 		return `{target.Name}'s data hasn't loaded`
 	end
 
-	data.Cash = amount
-	return `{target.Name} now has {data.Cash} cash`
+	return `{target.Name} now has {amount} cash`
 end
 
 --[[
@@ -69,6 +71,7 @@ function Module:ResetData(executor: Player, target: Player, confirmation: string
 	if not DataServerService:ResetProfile(target) then
 		return `{target.Name}'s data hasn't loaded`
 	end
+	CurrencyServerService:RefreshPlayer(target)
 
 	return `{target.Name}'s data is back to the start`
 end
