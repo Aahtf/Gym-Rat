@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gym Rats Blueprint</title><meta name="claude:search" content="A build blueprint for Gym Rats, a Roblox stealth-and-management game about stealing gym equipment at night and running your own gym by day. It lays out the decisions to make first, every system and where its code lives, the saved data, key server flows, a phased roadmap of work items and the risks. Dark technical plan page with diagrams, tables and a triage board."><script src="kit/kit.js" defer></script>
-<rk-header tag="Blueprint · Gym Rats · Whole game" title="Gym Rats: build blueprint" sub="How we build the game from an empty repo to launch: 22 systems on Module Loader, built in six phases, each one ending in something you can play-test in Studio."></rk-header>
+<rk-header tag="Blueprint · Gym Rats · Whole game" title="Gym Rats: build blueprint" sub="How we build the game from an empty repo to launch: 23 systems on Module Loader, built in six phases, each one ending in something you can play-test in Studio."></rk-header>
 <rk-stats>
 6 | build phases | foundation to launch
-22 | systems | in 6 categories
-38 | work items | GR-1 to GR-38
+23 | systems | in 6 categories
+39 | work items | GR-1 to GR-39
 15 | items to a playable game | Phases 0 and 1
 </rk-stats>
 
@@ -34,6 +34,10 @@ Screen updates | Charm + CharmSync.
 Devices | Phones first, then PC and gamepad.
 Process | Test-first logic, play-tests for flows, one branch and pull request per work item.
 Places | Rojo syncs only into the dev place. CI, staging and production places are set up before launch.
+Equipment | 20 separate items. Free weights go straight into your bag, solo. Machines unscrew into 2–3 parts; either player unscrews, but every part needs two players to carry, and each of them gets a full copy of the machine. Strength upgrades later let one player carry machines alone.
+Bags | Limited by weight in kg.
+Gym unlocks | XP level, plus an entry item for some gyms: Emerald Gym needs a Fake ID. Starting levels 1, 3, 6, 10, 15.
+Gyms | High School Weight Room (7am–3pm), Planet Blox (24/7), Iron Works (6am–11pm), Velvet Club (24/7), Emerald Gym (never open: sneak in only).
 </rk-table>
 
 <h2>Systems</h2>
@@ -60,7 +64,8 @@ LootSystem | Gameplay / Heist | Loot spawns, grabbing, unscrewing machines into 
 StealthSystem | Gameplay / Heist | Noise, suspicion, Act Natural, getting busted | 1
 CarrySystem | Gameplay / Heist | Weight, slowdown and two-player carrying | 3
 HeatSystem | Gameplay / Heist | Heat on stolen items, the investigator, laundering | 4
-UnlockSystem | Progression | Which rival gyms a player can enter | 2
+LevelSystem | Progression | XP from stealing and gym income, and the levels it buys | 2
+UnlockSystem | Progression | Which rival gyms a player can enter: level and entry items | 2
 TutorialSystem | Progression | The first heist, guided | 5
 </rk-table>
 
@@ -86,7 +91,7 @@ DataSystem [svc] -> ProfileStore [db]: DataStore
 Modules [Folder]
   + Data [Folder] | catalogs many systems read; IgnoreLoader
     + EquipmentCatalog [ModuleScript] | every item: size, weight, parts, base value
-    + GymCatalog [ModuleScript] | one entry per rival gym: name, hours, security, loot, unlock price
+    + GymCatalog [ModuleScript] | one entry per rival gym: name, hours, security, loot, required level, entry item
   Systems [Folder]
     + Core [Folder]
       + DataSystem [Folder]
@@ -102,7 +107,7 @@ Modules [Folder]
       + DayCycleSystem [Folder]
       + HomeGym [Folder] | PlotSystem, PlacementSystem, CustomerSystem, RatingSystem
       + Heist [Folder] | RivalGymSystem, GuardSystem, LootSystem, StealthSystem, CarrySystem, HeatSystem
-    + Progression [Folder] | UnlockSystem, TutorialSystem
+    + Progression [Folder] | LevelSystem, UnlockSystem, TutorialSystem
     + Presentation [Folder] | HudSystem
     + Tooling [Folder] | AdminSystem
 </rk-tree>
@@ -188,8 +193,8 @@ Phase | Goal | Done when
 
 <rk-table>
 ID | Item | System | Phase | Status
-GR-1 | Profiles with session locking | DataSystem | 0 | [progress]
-GR-2 | Equipment and gym catalogs | Data | 0 | [todo]
+GR-1 | Profiles with session locking | DataSystem | 0 | [done]
+GR-2 | Equipment and gym catalogs | Data | 0 | [progress]
 GR-3 | Admin commands: cash, time, loot | AdminSystem | 0 | [todo]
 GR-4 | HUD shell with a UI Labs story | HudSystem | 0 | [todo]
 GR-5 | Toast notifications | NotificationSystem | 0 | [todo]
@@ -208,11 +213,11 @@ GR-17 | Noise meter | StealthSystem | 2 | [todo]
 GR-18 | Shop: tools and bags | ShopSystem | 2 | [todo]
 GR-19 | Star rating | RatingSystem | 2 | [todo]
 GR-20 | Four customer types | CustomerSystem | 2 | [todo]
-GR-21 | Gym unlocks | UnlockSystem | 2 | [todo]
+GR-21 | Gym unlocks by level and entry item | UnlockSystem | 2 | [todo]
 GR-22 | Gym 2: the 24/7 gym | RivalGymSystem | 3 | [todo]
 GR-23 | Act Natural minigame and suspicion | StealthSystem | 3 | [todo]
 GR-24 | Lockpicks, camera wires, vents | RivalGymSystem | 3 | [todo]
-GR-25 | Weight and two-player carrying | CarrySystem | 3 | [todo]
+GR-25 | Weight and two-player carrying; both carriers get the machine | CarrySystem | 3 | [todo]
 GR-26 | Gyms 3, 4 and 5 | RivalGymSystem | 3 | [todo]
 GR-27 | Heat on stolen items | HeatSystem | 4 | [todo]
 GR-28 | Investigator NPC | HeatSystem | 4 | [todo]
@@ -226,13 +231,14 @@ GR-35 | Tutorial | TutorialSystem | 5 | [todo]
 GR-36 | Balance pass on prices and income | all | 5 | [todo]
 GR-37 | Phone and gamepad pass, performance profile | all | 5 | [todo]
 GR-38 | Cosmetics and timed 2x boosts for Robux | MonetizationSystem | 5 | [todo]
+GR-39 | XP and player levels | LevelSystem | 2 | [todo]
 </rk-table>
 <rk-callout kind="note" title="Already done.">The design doc's Setup step is finished: Rojo, git, pesde, Module Loader, linting, specs and CI are in this repo. Merging to `main` publishes to the staging place, and a GitHub release publishes to production.</rk-callout>
 
 <h2>Adding gyms later</h2>
-<p>The game launches with five rival gyms: High School Weight Room, Planet Blox, the mid-tier gym, the premium gym and Emerald Gym. None of the code counts them. `RivalGymSystem`, `UnlockSystem` and `GuardSystem` read whatever gyms `GymCatalog` lists, so a new gym is data plus a map.</p>
+<p>The game launches with five rival gyms: High School Weight Room, Planet Blox, Iron Works, Velvet Club and Emerald Gym. None of the code counts them. `RivalGymSystem`, `UnlockSystem` and `GuardSystem` read whatever gyms `GymCatalog` lists, so a new gym is data plus a map.</p>
 <rk-steps>
-Add a GymCatalog entry | name, hours, security, loot table, unlock price, spot on the map
+Add a GymCatalog entry | name, hours, security, loot, required level, entry item
 Build its map in Studio | tag the doors, cameras, loot spots and guard paths the systems look for
 Save the map into RivalGymSystem | as a file, so it's in Git
 Play-test it | the gym appears, locks and unlocks with no code changes
