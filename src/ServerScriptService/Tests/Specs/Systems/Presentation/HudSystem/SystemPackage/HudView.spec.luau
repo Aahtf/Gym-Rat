@@ -29,6 +29,9 @@ local function buildHud(overrides: Overrides): (Frame, () -> ())
 			Suspicion = 0.2,
 			IsAdmin = overrides.IsAdmin == true,
 			AdminActivated = function() end,
+			Toast = nil,
+			ToastActivated = function() end,
+			ReducedMotion = false,
 		})
 	end)
 	return hud, destroy

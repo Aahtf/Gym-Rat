@@ -9,12 +9,22 @@ const HudView = require(
 const UILabs = require("@game/ServerScriptService/Tests/Packages/UILabs")
 const Vide = require("@game/ReplicatedStorage/Packages/vide")
 
+const effect = Vide.effect
+const source = Vide.source
+const untrack = Vide.untrack
+
 -- Gap under the bag counter for each screen: clear of the jump button on
 -- touch screens, matching HudClientService.
 const BAG_BOTTOM_OFFSETS = {
 	Desktop = 12,
 	["Small phone"] = 102,
 	["Large phone"] = 222,
+}
+
+const TOAST_IDS = {
+	Good = 1,
+	Warning = 2,
+	Info = 3,
 }
 
 const CONTROLS = {
@@ -59,6 +69,24 @@ const CONTROLS = {
 		}),
 		5
 	),
+	Toast = UILabs.Ordered(
+		UILabs.ControlGroup({
+			-- A new kind slides a new toast in. Tapping the toast hides it until a
+			-- control changes.
+			Kind = UILabs.Ordered(UILabs.Choose({ "None", "Good", "Warning", "Info" }, 2), 1),
+			-- A new message updates the toast in place, the way a repeat count does.
+			Message = UILabs.Ordered(
+				UILabs.Choose({
+					"Gym unlocked",
+					"Bag full ×3",
+					"You found a rival gym's secret supplement stash! Carry it back to your own gym before night ends.",
+				}, 1),
+				2
+			),
+			ReducedMotion = UILabs.Ordered(false, 3),
+		}),
+		6
+	),
 	Layout = UILabs.Ordered(
 		UILabs.ControlGroup({
 			Screen = UILabs.Ordered(
@@ -66,7 +94,7 @@ const CONTROLS = {
 				1
 			),
 		}),
-		6
+		7
 	),
 }
 
@@ -77,6 +105,7 @@ type StoryProps = {
 		Bag: { Count: () -> number, Capacity: () -> number },
 		Heist: { IsInRivalGym: () -> boolean, Noise: () -> number, Suspicion: () -> number },
 		Player: { IsAdmin: () -> boolean },
+		Toast: { Kind: () -> string, Message: () -> string, ReducedMotion: () -> boolean },
 		Layout: { Screen: () -> string },
 	},
 	target: Frame,
@@ -84,6 +113,34 @@ type StoryProps = {
 
 local function story(props: StoryProps)
 	local controls = props.controls
+
+	-- The toast has two writers, the controls and a tap that hides it, so it
+	-- lives in a story-local source.
+	local toast = source(nil :: HudView.ToastData?)
+	effect(function()
+		const kind = controls.Toast.Kind()
+		untrack(function()
+			toast(if kind == "None"
+				then nil
+				else {
+					-- One Id per kind, so a new kind slides a new toast in.
+					Id = TOAST_IDS[kind] or 0,
+					Kind = kind :: any,
+					Text = controls.Toast.Message(),
+				})
+			return nil
+		end)
+	end)
+	effect(function()
+		const message = controls.Toast.Message()
+		untrack(function()
+			const current = toast()
+			if current and current.Text ~= message then
+				toast({ Id = current.Id, Kind = current.Kind, Text = message })
+			end
+			return nil
+		end)
+	end)
 
 	return HudView({
 		Cash = controls.Money.Cash,
@@ -103,11 +160,16 @@ local function story(props: StoryProps)
 		AdminActivated = function()
 			print("Admin button pressed: the console would open")
 		end,
+		Toast = toast,
+		ToastActivated = function()
+			toast(nil)
+		end,
+		ReducedMotion = controls.Toast.ReducedMotion,
 	})
 end
 
 return {
-	summary = "The HUD shell with made-up data: every format case, the full bag, the heist look and meters, and the admin button.",
+	summary = "The HUD shell with made-up data: every format case, the full bag, the heist look and meters, the admin button, and toasts.",
 	vide = Vide,
 	controls = CONTROLS,
 	story = story,

@@ -8,6 +8,8 @@ export type Theme = {
 	MeterTrack: Color3,
 	FullPanel: Color3,
 	FullText: Color3,
+	GoodPanel: Color3,
+	GoodText: Color3,
 }
 
 local Module = {}
@@ -21,6 +23,8 @@ Module.Day = table.freeze({
 	MeterTrack = Color3.fromRGB(232, 214, 186),
 	FullPanel = Color3.fromRGB(214, 48, 49),
 	FullText = Color3.fromRGB(255, 255, 255),
+	GoodPanel = Color3.fromRGB(39, 160, 72),
+	GoodText = Color3.fromRGB(255, 255, 255),
 }) :: Theme
 
 -- Inside a rival gym: dark navy panels with night-vision green.
@@ -32,6 +36,8 @@ Module.Heist = table.freeze({
 	MeterTrack = Color3.fromRGB(32, 44, 78),
 	FullPanel = Color3.fromRGB(214, 48, 49),
 	FullText = Color3.fromRGB(255, 255, 255),
+	GoodPanel = Color3.fromRGB(39, 160, 72),
+	GoodText = Color3.fromRGB(255, 255, 255),
 }) :: Theme
 
 return Module

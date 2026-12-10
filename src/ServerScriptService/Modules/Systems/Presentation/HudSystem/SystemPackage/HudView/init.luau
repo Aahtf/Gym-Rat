@@ -10,16 +10,22 @@ const CashPanel = require("@self/_CashPanel")
 const ClockPanel = require("@self/_ClockPanel")
 const Parts = require("@self/_Parts")
 const StealthMeters = require("@self/_StealthMeters")
+const Toast = require("@self/_Toast")
 
 const create = Vide.create
 const derive = Vide.derive
+const indexes = Vide.indexes
 const read = Vide.read
 const show = Vide.show
 
 -- Gap between the HUD and the edges of the screen, in UI units.
 const EDGE = 12
+-- Height of the two stacked stealth meters.
+const METERS_HEIGHT = 2 * Parts.PANEL_HEIGHT + Parts.GAP
 
 type Value<T> = T | () -> T
+
+export type ToastData = Toast.ToastData
 
 export type Props = {
 	Cash: Value<number>,
@@ -36,6 +42,12 @@ export type Props = {
 	Suspicion: Value<number>,
 	IsAdmin: Value<boolean>,
 	AdminActivated: () -> (),
+	-- The toast on screen, if any. A new Id slides a new toast in; the same Id
+	-- with new text, such as a repeat count, updates it in place.
+	Toast: Value<ToastData?>,
+	ToastActivated: () -> (),
+	-- Fade toasts without sliding them, for players who turn motion down.
+	ReducedMotion: Value<boolean>,
 }
 
 --[[
@@ -46,6 +58,15 @@ local function HudView(props: Props): Frame
 	const theme = derive(function(): HudTheme.Theme
 		return if read(props.IsInRivalGym) then HudTheme.Heist else HudTheme.Day
 	end)
+	const toastsById = derive(function(): { [number]: ToastData }
+		const toast = read(props.Toast)
+		return if toast then { [toast.Id] = toast } else {}
+	end)
+	-- Below the cash panel, or below the meters inside a rival gym.
+	local function toastTop(): number
+		const top = EDGE + Parts.PANEL_HEIGHT + EDGE
+		return if read(props.IsInRivalGym) then top + METERS_HEIGHT + EDGE else top
+	end
 
 	return create("Frame")({
 		Name = "Hud",
@@ -91,6 +112,17 @@ local function HudView(props: Props): Frame
 				Position = UDim2.new(1, -EDGE, 0, EDGE + Parts.PANEL_HEIGHT + EDGE),
 				Activated = props.AdminActivated,
 			})
+		end) :: any,
+		indexes(toastsById, function(toast, _id, present)
+			return Toast.toast({
+				Toast = toast,
+				Present = present,
+				Theme = theme,
+				Top = toastTop,
+				ReducedMotion = props.ReducedMotion,
+				Activated = props.ToastActivated,
+			}),
+				Toast.EXIT_SECONDS
 		end) :: any,
 	})
 end

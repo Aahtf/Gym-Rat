@@ -13,8 +13,12 @@ const DataServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
 )
 const FakeProfileStore = require("@game/ServerScriptService/Tests/Specs/Fakes/FakeProfileStore")
+const NotificationServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/NotificationSystem/SystemPackage/NotificationServerService"
+)
 
 local logLines: { string } = {}
+local sentToasts: { { any } } = {}
 local nextUserId = 1
 
 local function newLoadedPlayer(cash: number): any
@@ -39,6 +43,12 @@ describe("AdminServerService", function()
 		AdminServerService:SetLogOutput(function(message)
 			table.insert(logLines, message)
 		end)
+		sentToasts = {}
+		NotificationServerService:SetRemote({
+			FireClient = function(_self, player, kind, message)
+				table.insert(sentToasts, { player, kind, message })
+			end,
+		} :: any)
 	end)
 
 	it.each({
@@ -85,6 +95,24 @@ describe("AdminServerService", function()
 		expect(DataServerService:GetData(target)).toEqual(row.expectedData)
 	end)
 
+	it.each({
+		{ case = "sends a toast to the player", kind = "good", expectedKinds = { "Good" } },
+		{ case = "refuses an unknown kind", kind = "loud", expectedKinds = {} },
+	})("notify $case", function(row)
+		local admin = newLoadedPlayer(0)
+		local target = newLoadedPlayer(0)
+
+		AdminServerService:Notify(admin, target, row.kind, "Gym unlocked")
+
+		local sentKinds = {}
+		for _, toast in sentToasts do
+			if toast[1] == target then
+				table.insert(sentKinds, toast[2])
+			end
+		end
+		expect(sentKinds).toEqual(row.expectedKinds)
+	end)
+
 	it("logs who ran every command and on whom", function()
 		local admin = newLoadedPlayer(0)
 		admin.Name = "Moderator"
@@ -99,6 +127,9 @@ describe("AdminServerService", function()
 			end,
 			resetdata = function()
 				AdminServerService:ResetData(admin, target, "confirm")
+			end,
+			notify = function()
+				AdminServerService:Notify(admin, target, "info", "Hello")
 			end,
 		}
 

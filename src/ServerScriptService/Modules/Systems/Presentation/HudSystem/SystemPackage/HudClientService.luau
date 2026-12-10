@@ -1,5 +1,6 @@
 --!strict
 
+const GuiService = game:GetService("GuiService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
@@ -31,6 +32,13 @@ local noise = source(0)
 local suspicion = source(0)
 local isAdmin = source(false)
 local onAdminActivated: () -> () = function() end
+-- Holds the getter the notification system feeds in, so the HUD follows it
+-- even when it arrives after the HUD mounts.
+local toastGetter = source(function(): HudView.ToastData?
+	return nil
+end)
+local onToastActivated: () -> () = function() end
+local isReducedMotion = source(false)
 
 local Module = {}
 
@@ -65,6 +73,13 @@ local function app(): ScreenGui
 			AdminActivated = function()
 				onAdminActivated()
 			end,
+			Toast = function()
+				return toastGetter()()
+			end,
+			ToastActivated = function()
+				onToastActivated()
+			end,
+			ReducedMotion = isReducedMotion,
 		}),
 	})
 end
@@ -77,8 +92,21 @@ function Module:SetAdminButton(isShown: boolean, activated: () -> ())
 	onAdminActivated = activated
 end
 
+--[[
+	Sets where the HUD reads the toast to show, a getter that tracks changes
+	(such as a Vide source), and what tapping the toast does.
+]]
+function Module:SetToast(current: () -> HudView.ToastData?, activated: () -> ())
+	toastGetter(current)
+	onToastActivated = activated
+end
+
 function Module:Start()
 	Vide.strict = RunService:IsStudio()
+	isReducedMotion(GuiService.ReducedMotionEnabled)
+	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
+		isReducedMotion(GuiService.ReducedMotionEnabled)
+	end)
 	task.spawn(function()
 		const playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 		mount(app, playerGui)
