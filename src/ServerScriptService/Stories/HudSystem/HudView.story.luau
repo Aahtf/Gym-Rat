@@ -36,6 +36,8 @@ const CONTROLS = {
 				UILabs.Choose({ 0, 30, 1250, 99999, 100000, 1299999, 3400000000 }, 3),
 				1
 			),
+			-- The float beside the panel; 0 shows none. Each amount floats in anew.
+			Change = UILabs.Ordered(UILabs.Choose({ 0, 50, -1250, 1299999 }, 2), 2),
 		}),
 		1
 	),
@@ -66,6 +68,8 @@ const CONTROLS = {
 	Player = UILabs.Ordered(
 		UILabs.ControlGroup({
 			IsAdmin = UILabs.Ordered(true, 1),
+			-- On: toasts and cash floats fade without moving.
+			ReducedMotion = UILabs.Ordered(false, 2),
 		}),
 		5
 	),
@@ -83,12 +87,12 @@ const CONTROLS = {
 				}, 1),
 				2
 			),
-			ReducedMotion = UILabs.Ordered(false, 3),
 		}),
 		6
 	),
 	Layout = UILabs.Ordered(
 		UILabs.ControlGroup({
+			-- Phones also move the cash float to the left of the panel.
 			Screen = UILabs.Ordered(
 				UILabs.Choose({ "Desktop", "Small phone", "Large phone" }, 1),
 				1
@@ -100,12 +104,12 @@ const CONTROLS = {
 
 type StoryProps = {
 	controls: {
-		Money: { Cash: () -> number },
+		Money: { Cash: () -> number, Change: () -> number },
 		Clock: { Phase: () -> string, SecondsLeft: () -> number },
 		Bag: { Count: () -> number, Capacity: () -> number },
 		Heist: { IsInRivalGym: () -> boolean, Noise: () -> number, Suspicion: () -> number },
-		Player: { IsAdmin: () -> boolean },
-		Toast: { Kind: () -> string, Message: () -> string, ReducedMotion: () -> boolean },
+		Player: { IsAdmin: () -> boolean, ReducedMotion: () -> boolean },
+		Toast: { Kind: () -> string, Message: () -> string },
 		Layout: { Screen: () -> string },
 	},
 	target: Frame,
@@ -144,6 +148,14 @@ local function story(props: StoryProps)
 
 	return HudView({
 		Cash = controls.Money.Cash,
+		CashChangeSide = function()
+			return if controls.Layout.Screen() == "Desktop" then "Right" else "Left"
+		end,
+		CashChange = function(): HudView.CashChangeData?
+			const amount = controls.Money.Change()
+			-- Keyed by the amount, so picking another one floats it in anew.
+			return if amount == 0 then nil else { Id = amount, Amount = amount }
+		end,
 		Phase = function()
 			return controls.Clock.Phase() :: HudFormat.Phase
 		end,
@@ -164,12 +176,12 @@ local function story(props: StoryProps)
 		ToastActivated = function()
 			toast(nil)
 		end,
-		ReducedMotion = controls.Toast.ReducedMotion,
+		ReducedMotion = controls.Player.ReducedMotion,
 	})
 end
 
 return {
-	summary = "The HUD shell with made-up data: every format case, the full bag, the heist look and meters, the admin button, and toasts.",
+	summary = "The HUD shell with made-up data: every format case, the full bag, the heist look and meters, the admin button, toasts, and cash floats.",
 	vide = Vide,
 	controls = CONTROLS,
 	story = story,

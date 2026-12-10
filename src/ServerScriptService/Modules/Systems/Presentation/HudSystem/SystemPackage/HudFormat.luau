@@ -50,6 +50,15 @@ function Module.formatCash(amount: number): string
 end
 
 --[[
+	A change in cash, signed and shortened the same way as formatCash, such as
+	"+$50" or "-$1,250".
+]]
+function Module.formatCashChange(amount: number): string
+	const sign = if amount < 0 then "-" else "+"
+	return sign .. Module.formatCash(math.abs(amount))
+end
+
+--[[
 	The time left in the current phase, as "Night in 2:30" by day and
 	"Day in 1:10" by night.
 ]]

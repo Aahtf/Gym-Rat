@@ -101,8 +101,7 @@ Modules [Folder]
       + CurrencySystem [Folder]
       + ShopSystem [Folder]
       + MonetizationSystem [Folder]
-    Gameplay [Folder]
-      - ExampleSystem [Folder] | removed once CurrencySystem replaces it
+    + Gameplay [Folder]
       + InventorySystem [Folder]
       + DayCycleSystem [Folder]
       + HomeGym [Folder] | PlotSystem, PlacementSystem, CustomerSystem, RatingSystem
@@ -115,12 +114,11 @@ Modules [Folder]
 <rk-tree title="Inside one system: CurrencySystem">
 CurrencySystem [Folder]
   + SystemPackage [Folder] | red tint; generic, no Gym Rats names
-    + CurrencySharedService [ModuleScript] | balance math both sides use
-    + CurrencyServerService [ModuleScript] | Add, TrySpend; server only
+    + CurrencySharedService [ModuleScript] | the currency's name, which both sides use
+    + CurrencyServerService [ModuleScript] | Add, TrySpend, SetBalance, the leaderstat; server only
     + CurrencyClientService [ModuleScript] | reads the synced balance; client only
-    + CurrencyTypes [ModuleScript] | shared types
   + Implementation [Folder] | blue tint; this game's wiring
-    + _CurrencySetup [ModuleScript] | starting cash, leaderstat name
+    + _CurrencySetup [ModuleScript] | names the currency Cash (starting cash is in ProfileTemplate)
     + _CurrencyDataMediator [ModuleScript] | loads and saves cash through DataSystem
 </rk-tree>
 <p>Maps and models a system clones (rival gym buildings, loot models, customer rigs) live inside that system's folder too. They're built in Studio and then saved into the repo as files, since Rojo leaves anything in Workspace that isn't a file alone.</p>
@@ -197,8 +195,8 @@ GR-1 | Profiles with session locking | DataSystem | 0 | [done]
 GR-2 | Equipment and gym catalogs | Data | 0 | [done]
 GR-3 | Admin commands: cash and data reset (time and loot come with their systems) | AdminSystem | 0 | [done]
 GR-4 | HUD shell with a UI Labs story | HudSystem | 0 | [done]
-GR-5 | Toast notifications | NotificationSystem | 0 | [progress]
-GR-6 | Cash and leaderstat | CurrencySystem | 1 | [todo]
+GR-5 | Toast notifications | NotificationSystem | 0 | [done]
+GR-6 | Cash and leaderstat | CurrencySystem | 1 | [progress]
 GR-7 | A plot per player with a garage | PlotSystem | 1 | [todo]
 GR-8 | Grid placement with rotate and cancel | PlacementSystem | 1 | [todo]
 GR-9 | Bag with a capacity limit | InventorySystem | 1 | [todo]

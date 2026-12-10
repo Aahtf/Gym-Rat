@@ -10,6 +10,8 @@ export type Theme = {
 	FullText: Color3,
 	GoodPanel: Color3,
 	GoodText: Color3,
+	-- Outlines text drawn straight over the world, so it reads on any backdrop.
+	TextStroke: Color3,
 }
 
 local Module = {}
@@ -25,6 +27,7 @@ Module.Day = table.freeze({
 	FullText = Color3.fromRGB(255, 255, 255),
 	GoodPanel = Color3.fromRGB(39, 160, 72),
 	GoodText = Color3.fromRGB(255, 255, 255),
+	TextStroke = Color3.fromRGB(27, 38, 79),
 }) :: Theme
 
 -- Inside a rival gym: dark navy panels with night-vision green.
@@ -38,6 +41,7 @@ Module.Heist = table.freeze({
 	FullText = Color3.fromRGB(255, 255, 255),
 	GoodPanel = Color3.fromRGB(39, 160, 72),
 	GoodText = Color3.fromRGB(255, 255, 255),
+	TextStroke = Color3.fromRGB(14, 20, 44),
 }) :: Theme
 
 return Module

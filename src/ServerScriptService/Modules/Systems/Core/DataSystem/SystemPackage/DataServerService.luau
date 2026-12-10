@@ -28,6 +28,7 @@ local Module = {}
 
 local store: Store? = nil
 local sessions: { [Player]: Session } = {}
+local profileLoadedListeners: { (player: Player) -> () } = {}
 
 local function deepCopy<T>(value: T): T
 	if typeof(value) ~= "table" then
@@ -89,6 +90,9 @@ function Module:LoadProfileAsync(player: Player)
 	session:AddUserId(player.UserId)
 	reconcile(session.Data, ProfileTemplate)
 	sessions[player] = session
+	for _, listener in profileLoadedListeners do
+		task.spawn(listener, player)
+	end
 
 	session.OnSessionEnd:Connect(function()
 		-- Ending outside ReleaseProfile means another server took the session
@@ -97,6 +101,17 @@ function Module:LoadProfileAsync(player: Player)
 			player:Kick(SESSION_LOST_MESSAGE)
 		end
 	end)
+end
+
+--[[
+	Calls listener with each player whose profile loads, starting with those
+	already loaded, so it doesn't matter which runs first.
+]]
+function Module:OnProfileLoaded(listener: (player: Player) -> ())
+	table.insert(profileLoadedListeners, listener)
+	for player in sessions do
+		task.spawn(listener, player)
+	end
 end
 
 --[[

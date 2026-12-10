@@ -9,6 +9,9 @@ const it = JestGlobals.it
 const AdminServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Tooling/AdminSystem/SystemPackage/AdminServerService"
 )
+const CurrencyDataMediator = require(
+	"@game/ServerScriptService/Modules/Systems/Economy/CurrencySystem/Implementation/_CurrencyDataMediator"
+)
 const DataServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
 )
@@ -39,6 +42,8 @@ end
 describe("AdminServerService", function()
 	beforeEach(function()
 		DataServerService:SetStore(FakeProfileStore.new())
+		-- Cash commands go through CurrencySystem, which keeps cash in the profile.
+		CurrencyDataMediator:Init()
 		logLines = {}
 		AdminServerService:SetLogOutput(function(message)
 			table.insert(logLines, message)

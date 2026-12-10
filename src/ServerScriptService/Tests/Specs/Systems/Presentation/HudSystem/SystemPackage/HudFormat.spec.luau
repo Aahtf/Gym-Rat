@@ -23,6 +23,16 @@ describe("HudFormat", function()
 	end)
 
 	it.each({
+		{ case = "a gain", amount = 50, expected = "+$50" },
+		{ case = "a loss", amount = -1_250, expected = "-$1,250" },
+		{ case = "a shortened gain", amount = 1_299_999, expected = "+$1.2M" },
+	})("writes a cash change: $case", function(row)
+		local text = HudFormat.formatCashChange(row.amount)
+
+		expect(text).toBe(row.expected)
+	end)
+
+	it.each({
 		{ case = "by day", phase = "Day", secondsLeft = 150, expected = "Night in 2:30" },
 		{ case = "by night", phase = "Night", secondsLeft = 70, expected = "Day in 1:10" },
 		{ case = "single seconds", phase = "Day", secondsLeft = 5, expected = "Night in 0:05" },
