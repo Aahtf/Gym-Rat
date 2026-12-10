@@ -13,7 +13,10 @@
       "$className": "ServerScriptService",
       "$path": "src/ServerScriptService",
       "ServerPackages": {
-        "$path": "roblox_server_packages"
+        "$path": "roblox_server_packages",
+        "Cmdr": {
+          "$path": "roblox_packages/.pesde/evaera_cmdr@1.13.1/cmdr"
+        }
       }
     },
     "StarterPlayer": {

@@ -92,6 +92,7 @@ end
 function Module.newPlayer(userId: number): any
 	local player = {
 		UserId = userId,
+		Name = `Player{userId}`,
 		Parent = game:GetService("Players"),
 		Kicked = nil :: string?,
 	}

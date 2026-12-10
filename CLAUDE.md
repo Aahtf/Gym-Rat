@@ -54,3 +54,7 @@ publishes to production. `tools/ci/README.md` covers the setup and what each fai
   as files.
 - `src/ServerScriptService/Tests/Packages/default.project.json` mounts
   `test_packages/roblox_packages` at `Tests.Packages`. Keep it in place.
+- Cmdr's Wally manifest says shared, so pesde installs it under ReplicatedStorage, where its server
+  library warns. `default.project.json` also mounts the installed folder at
+  `ServerScriptService.ServerPackages.Cmdr`, and game code requires that copy. The mount's path
+  names the version (`evaera_cmdr@1.13.1`): change it together with the version in `pesde.toml`.

@@ -109,6 +109,20 @@ function Module:GetData(player: Player): ProfileData?
 end
 
 --[[
+	Replaces the player's profile with the starting profile. Returns false when
+	their profile isn't loaded.
+]]
+function Module:ResetProfile(player: Player): boolean
+	local session = sessions[player]
+	if not session then
+		return false
+	end
+
+	session.Data = deepCopy(ProfileTemplate)
+	return true
+end
+
+--[[
 	Saves the player's profile and ends its session, so the next server they
 	join can load it.
 ]]

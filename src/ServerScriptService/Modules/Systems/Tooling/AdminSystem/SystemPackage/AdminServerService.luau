@@ -1,0 +1,70 @@
+--!strict
+
+const AdminSharedService = require("./AdminSharedService")
+const DataServerService = require(
+	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
+)
+
+const CONFIRMATION = "confirm"
+
+local logOutput: (message: string) -> () = print
+
+local Module = setmetatable({}, AdminSharedService)
+
+local function logCommand(executor: Player, command: string, target: Player, detail: string)
+	logOutput(
+		`[Admin] {executor.Name} ({executor.UserId}) ran {command} on {target.Name} ({target.UserId}): {detail}`
+	)
+end
+
+function Module:SetLogOutput(output: (message: string) -> ())
+	logOutput = output
+end
+
+--[[
+	A negative amount takes cash away, never below 0. Returns the reply shown
+	in the admin's console.
+]]
+function Module:GiveCash(executor: Player, target: Player, amount: number): string
+	logCommand(executor, "givecash", target, tostring(amount))
+	const data = DataServerService:GetData(target)
+	if not data then
+		return `{target.Name}'s data hasn't loaded`
+	end
+
+	data.Cash = math.max(0, data.Cash + amount)
+	return `{target.Name} now has {data.Cash} cash`
+end
+
+--[[
+	Cmdr's argument type keeps amount at 0 or more.
+]]
+function Module:SetCash(executor: Player, target: Player, amount: number): string
+	logCommand(executor, "setcash", target, tostring(amount))
+	const data = DataServerService:GetData(target)
+	if not data then
+		return `{target.Name}'s data hasn't loaded`
+	end
+
+	data.Cash = amount
+	return `{target.Name} now has {data.Cash} cash`
+end
+
+--[[
+	Changes nothing unless confirmation is exactly "confirm", so a slip of the
+	keyboard can't wipe a profile.
+]]
+function Module:ResetData(executor: Player, target: Player, confirmation: string?): string
+	logCommand(executor, "resetdata", target, confirmation or "")
+	if confirmation ~= CONFIRMATION then
+		return `Nothing changed. Type "resetdata {target.Name} {CONFIRMATION}" to reset.`
+	end
+
+	if not DataServerService:ResetProfile(target) then
+		return `{target.Name}'s data hasn't loaded`
+	end
+
+	return `{target.Name}'s data is back to the start`
+end
+
+return Module
