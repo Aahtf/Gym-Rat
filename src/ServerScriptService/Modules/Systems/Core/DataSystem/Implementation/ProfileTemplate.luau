@@ -10,6 +10,9 @@ export type OwnedItem = {
 
 export type ProfileData = {
 	Cash: number,
+	-- Shown on the garage sign; "" until the player picks one, which shows
+	-- "<DisplayName>'s Gym"
+	GymName: string,
 	-- 1 is the garage
 	BuildingTier: number,
 	-- Keyed by a unique id per item, since each stolen item carries its own heat
@@ -23,6 +26,7 @@ export type ProfileData = {
 ]]
 local Module: ProfileData = {
 	Cash = 0,
+	GymName = "",
 	BuildingTier = 1,
 	Items = {},
 }

@@ -31,7 +31,6 @@
       "$properties": {
         "SignalBehavior": "Deferred"
       },
-      "$path": "src/Workspace",
       "$ignoreUnknownInstances": true
     }
   }
