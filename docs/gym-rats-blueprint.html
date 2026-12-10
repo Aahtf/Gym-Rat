@@ -1,0 +1,297 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gym Rats Blueprint</title><meta name="claude:search" content="A build blueprint for Gym Rats, a Roblox stealth-and-management game about stealing gym equipment at night and running your own gym by day. It lays out the decisions to make first, every system and where its code lives, the saved data, key server flows, a phased roadmap of work items and the risks. Dark technical plan page with diagrams, tables and a triage board."><script src="kit/kit.js" defer></script>
+<rk-header tag="Blueprint · Gym Rats · Whole game" title="Gym Rats: build blueprint" sub="How we build the game from an empty repo to launch: 22 systems on Module Loader, built in six phases, each one ending in something you can play-test in Studio."></rk-header>
+<rk-stats>
+6 | build phases | foundation to launch
+22 | systems | in 6 categories
+38 | work items | GR-1 to GR-38
+15 | items to a playable game | Phases 0 and 1
+</rk-stats>
+
+<h2>The game in one loop</h2>
+<p>Every system below serves one loop from the design doc. Phase 1 builds the thinnest version of the whole loop; later phases make each step deeper.</p>
+<rk-steps>
+Night shift | sneak into a rival gym and grab equipment while guards and cameras watch
+Bring it home | small items ride in your bag; big machines come home as parts
+Day shift | customers use your equipment and pay memberships
+Upgrade | spend cash on tools, bags, building tiers and extras
+Go bigger | unlock the next rival gym, with better loot and tougher security
+</rk-steps>
+
+<h2>Decisions</h2>
+<p>Settled on 2026-12-09, with the design doc as the source of truth.</p>
+<rk-table>
+Area | Decision
+Server and map | 6 players per server. Each player has a private copy of the home gym area that customers visit; all rival gyms share one district.
+Travel | Your van takes you between your gym and the district.
+Visitors | Your gym is private until the invite system is built.
+Clock | One server-wide 10-minute cycle: 6 minutes of day, 4 of night.
+Robbing | Day and night. A gym's hours decide how: blend in with Act Natural while it's open, break in while it's closed. 24/7 gyms are always blend-in.
+Loot | Shared between players, restocked every night.
+Income | Your gym keeps earning while you're out robbing, and earns a capped amount while you're offline.
+Robux | Cosmetics, plus timed 2x cash and 2x customers boosts that can be bought again. Boost time runs only while playing. Tools and upgrades cost in-game cash only.
+Saving | ProfileStore (Wally `lm-loleris/profilestore`). A player whose data can't load is kicked with a message.
+Screen updates | Charm + CharmSync.
+Devices | Phones first, then PC and gamepad.
+Process | Test-first logic, play-tests for flows, one branch and pull request per work item.
+Places | Rojo syncs only into the dev place. CI, staging and production places are set up before launch.
+</rk-table>
+
+<h2>Systems</h2>
+<p>Each system is a `&lt;Name&gt;System` folder with a `SystemPackage` (the core logic) and an `Implementation` (this game's settings and its links to other systems). Systems never require each other's code directly: a small **mediator** module in `Implementation` connects two systems.</p>
+<rk-table>
+System | Category | What it owns | Phase
+DataSystem | Core | Loading, saving and session-locking each player's profile | 0
+NotificationSystem | Core | Toasts such as "Bag full" and "Gym unlocked" | 0
+SoundSystem | Core | Cached sounds for every other system | 5
+AdminSystem | Tooling | Test commands: give cash, set the time, spawn loot | 0
+HudSystem | Presentation | The Vide HUD: cash, bag, clock, noise and suspicion meters | 0
+CurrencySystem | Economy | Cash, the leaderstat, every add and spend | 1
+ShopSystem | Economy | Buying tools, bags, extras and building tiers | 2
+MonetizationSystem | Economy | Robux cosmetics | 5
+InventorySystem | Gameplay | Every item a player owns or carries, with its heat | 1
+DayCycleSystem | Gameplay | The server clock and the switch between night and day | 1
+PlotSystem | Gameplay / HomeGym | Handing out plots and building tiers | 1
+PlacementSystem | Gameplay / HomeGym | Grid placement, rotate and cancel, checked on the server | 1
+CustomerSystem | Gameplay / HomeGym | Customers who arrive, use equipment, pay and leave | 1
+RatingSystem | Gameplay / HomeGym | The 1–5 star rating from variety, extras and crowding | 2
+RivalGymSystem | Gameplay / Heist | Every rival gym in GymCatalog: hours, doors, cameras, locks, memory of you | 1
+GuardSystem | Gameplay / Heist | Janitors, guards and staff: patrols and vision cones | 1
+LootSystem | Gameplay / Heist | Loot spawns, grabbing, unscrewing machines into parts | 1
+StealthSystem | Gameplay / Heist | Noise, suspicion, Act Natural, getting busted | 1
+CarrySystem | Gameplay / Heist | Weight, slowdown and two-player carrying | 3
+HeatSystem | Gameplay / Heist | Heat on stolen items, the investigator, laundering | 4
+UnlockSystem | Progression | Which rival gyms a player can enter | 2
+TutorialSystem | Progression | The first heist, guided | 5
+</rk-table>
+
+<rk-diagram title="How the systems connect">
+DayCycleSystem [svc] -> RivalGymSystem: opens and closes gyms
+DayCycleSystem -> CustomerSystem: day starts
+RivalGymSystem [svc] -> GuardSystem: guards per gym
+GuardSystem [svc] -> StealthSystem: player spotted
+LootSystem [svc] -> InventorySystem: item into bag
+StealthSystem [svc] -> InventorySystem: drop the bag
+InventorySystem [svc] -> PlacementSystem: place at home
+PlacementSystem [svc] -> PlotSystem: inside your plot
+CustomerSystem [svc] -> CurrencySystem: pays
+CustomerSystem -> RatingSystem: reviews
+CurrencySystem [svc] -> DataSystem: saves
+InventorySystem -> DataSystem: saves
+DataSystem [svc] -> ProfileStore [db]: DataStore
+</rk-diagram>
+<p>Every arrow is a mediator in the receiving system's `Implementation`, so each system can be built and tested on its own.</p>
+
+<h2>Where the code lives</h2>
+<rk-tree title="src/ServerScriptService/Modules when the game is done">
+Modules [Folder]
+  + Data [Folder] | catalogs many systems read; IgnoreLoader
+    + EquipmentCatalog [ModuleScript] | every item: size, weight, parts, base value
+    + GymCatalog [ModuleScript] | one entry per rival gym: name, hours, security, loot, unlock price
+  Systems [Folder]
+    + Core [Folder]
+      + DataSystem [Folder]
+      + NotificationSystem [Folder]
+      + SoundSystem [Folder]
+    + Economy [Folder]
+      + CurrencySystem [Folder]
+      + ShopSystem [Folder]
+      + MonetizationSystem [Folder]
+    Gameplay [Folder]
+      - ExampleSystem [Folder] | removed once CurrencySystem replaces it
+      + InventorySystem [Folder]
+      + DayCycleSystem [Folder]
+      + HomeGym [Folder] | PlotSystem, PlacementSystem, CustomerSystem, RatingSystem
+      + Heist [Folder] | RivalGymSystem, GuardSystem, LootSystem, StealthSystem, CarrySystem, HeatSystem
+    + Progression [Folder] | UnlockSystem, TutorialSystem
+    + Presentation [Folder] | HudSystem
+    + Tooling [Folder] | AdminSystem
+</rk-tree>
+
+<rk-tree title="Inside one system: CurrencySystem">
+CurrencySystem [Folder]
+  + SystemPackage [Folder] | red tint; generic, no Gym Rats names
+    + CurrencySharedService [ModuleScript] | balance math both sides use
+    + CurrencyServerService [ModuleScript] | Add, TrySpend; server only
+    + CurrencyClientService [ModuleScript] | reads the synced balance; client only
+    + CurrencyTypes [ModuleScript] | shared types
+  + Implementation [Folder] | blue tint; this game's wiring
+    + _CurrencySetup [ModuleScript] | starting cash, leaderstat name
+    + _CurrencyDataMediator [ModuleScript] | loads and saves cash through DataSystem
+</rk-tree>
+<p>Maps and models a system clones (rival gym buildings, loot models, customer rigs) live inside that system's folder too. They're built in Studio and then saved into the repo as files, since Rojo leaves anything in Workspace that isn't a file alone.</p>
+
+<h2>Saved data</h2>
+<p>One profile per player, owned by `DataSystem`. Every stolen item gets its own id, because each one carries its own heat. Loot still in your bag when you leave the game is lost, the same as getting caught.</p>
+<pre><code>export type OwnedItem = {
+	ItemId: string, -- key into EquipmentCatalog
+	Heat: number, -- 0 is clean, 100 is freshly stolen
+	Placed: { X: number, Z: number, Rotation: number }?, -- nil while in storage
+}
+
+export type Profile = {
+	Cash: number,
+	Items: { [string]: OwnedItem }, -- keyed by a unique id per item
+	Tools: { Owned: { string }, Equipped: string },
+	Bags: { Owned: { string }, Equipped: string },
+	BuildingTier: number, -- 1 garage, 2 strip mall, 3 warehouse, 4 mega gym
+	Extras: { [string]: boolean }, -- smoothie bar, sauna, mirrors...
+	UnlockedGyms: { [string]: boolean },
+	Wanted: { [string]: number }, -- how hard each rival gym fights back
+	Stats: { Steals: number, TimesBusted: number },
+}</code></pre>
+
+<h2>Key flows</h2>
+<p>The client only ever asks. The server checks every request and makes every change, so an exploiter can't give themselves cash or loot.</p>
+<rk-sequence title="Grabbing a dumbbell">
+Player [user] -> LootPrompt [client]: holds E
+LootPrompt -> Triggered [remote]: ProximityPrompt fires on the server
+Triggered -> LootService [server]: grab(player, lootId)
+note LootService: checks it's night, the gym is unlocked, the player is close and the bag has room
+LootService -> InventoryService [server]: add to bag
+InventoryService -> CharmSync [remote]: bag changed
+CharmSync --> HudPanel [client]: shows bag 3/5
+</rk-sequence>
+
+<rk-sequence title="Getting busted">
+GuardService [server] -> GuardService: vision check, 10 times a second
+note GuardService: raycasts from the guard's eyes to each player inside its cone
+GuardService -> StealthService [server]: player seen carrying loot
+StealthService -> InventoryService [server]: drop the bag's loot back in the gym
+StealthService -> Busted [remote]: FireClient
+Busted --> BustedCutscene [client]: plays the "busted" clip
+StealthService -> PlotService [server]: teleport home
+</rk-sequence>
+
+<h2>Customers: two ways to build them</h2>
+<p>Six plots full of customers is the heaviest thing the game does, especially on phones.</p>
+<rk-options>
+Customers as data, drawn by clients [recommended] | the server moves each customer as a few numbers; each client draws a simple rig
++ Holds 60 or more customers across six plots on a phone
++ Little network traffic
+- More code: the client builds, moves and animates the rigs
+Server Humanoid NPCs | each customer is a full Humanoid model on the server
++ Simplest to build; Roblox handles walking and replication
+- Humanoids cost CPU and bandwidth; plan on about 20 for the whole server
+~ Fine for a Phase 1 prototype if we swap it before launch
+</rk-options>
+
+<h2>Roadmap</h2>
+<rk-table>
+Phase | Goal | Done when
+0 · Foundation | Saving, test tools and a HUD shell | Cash set with an admin command survives a rejoin
+1 · Core game | The whole loop, thin | You rob the High School Weight Room at night, place the loot, and a customer pays you by day
+2 · Depth | Big machines, upgrades, rating | You unscrew a bench, buy a wrench with the profits and watch your stars go up
+3 · Unique stealth | Open gyms, Act Natural, break-ins, co-op carrying | Two friends carry a treadmill out of gym 3 past its cameras
+4 · Consequences | Heat, laundering, rivals fighting back | A repo crew takes back a hot machine you didn't repaint
+5 · Polish and launch | Sound, tutorial, balance, mobile | A new player finishes the tutorial and robs gym 2 on a phone without help
+</rk-table>
+
+<rk-table>
+ID | Item | System | Phase | Status
+GR-1 | Profiles with session locking | DataSystem | 0 | [progress]
+GR-2 | Equipment and gym catalogs | Data | 0 | [todo]
+GR-3 | Admin commands: cash, time, loot | AdminSystem | 0 | [todo]
+GR-4 | HUD shell with a UI Labs story | HudSystem | 0 | [todo]
+GR-5 | Toast notifications | NotificationSystem | 0 | [todo]
+GR-6 | Cash and leaderstat | CurrencySystem | 1 | [todo]
+GR-7 | A plot per player with a garage | PlotSystem | 1 | [todo]
+GR-8 | Grid placement with rotate and cancel | PlacementSystem | 1 | [todo]
+GR-9 | Bag with a capacity limit | InventorySystem | 1 | [todo]
+GR-10 | Small loot: dumbbells and plates | LootSystem | 1 | [todo]
+GR-11 | High School Weight Room map | RivalGymSystem | 1 | [todo]
+GR-12 | Janitor patrol and vision cone | GuardSystem | 1 | [todo]
+GR-13 | Busted: drop loot, go home | StealthSystem | 1 | [todo]
+GR-14 | Day/night cycle | DayCycleSystem | 1 | [todo]
+GR-15 | Customers use equipment and pay | CustomerSystem | 1 | [todo]
+GR-16 | Big machines in 2–3 parts, auto-assembly | LootSystem | 2 | [todo]
+GR-17 | Noise meter | StealthSystem | 2 | [todo]
+GR-18 | Shop: tools and bags | ShopSystem | 2 | [todo]
+GR-19 | Star rating | RatingSystem | 2 | [todo]
+GR-20 | Four customer types | CustomerSystem | 2 | [todo]
+GR-21 | Gym unlocks | UnlockSystem | 2 | [todo]
+GR-22 | Gym 2: the 24/7 gym | RivalGymSystem | 3 | [todo]
+GR-23 | Act Natural minigame and suspicion | StealthSystem | 3 | [todo]
+GR-24 | Lockpicks, camera wires, vents | RivalGymSystem | 3 | [todo]
+GR-25 | Weight and two-player carrying | CarrySystem | 3 | [todo]
+GR-26 | Gyms 3, 4 and 5 | RivalGymSystem | 3 | [todo]
+GR-27 | Heat on stolen items | HeatSystem | 4 | [todo]
+GR-28 | Investigator NPC | HeatSystem | 4 | [todo]
+GR-29 | Workshop laundering | HeatSystem | 4 | [todo]
+GR-30 | Rivals add security, wanted posters | RivalGymSystem | 4 | [todo]
+GR-31 | Repo crew raids | RivalGymSystem | 4 | [todo]
+GR-32 | Extras and building tiers | ShopSystem | 4 | [todo]
+GR-33 | Sounds and animations | SoundSystem | 5 | [todo]
+GR-34 | Busted cutscene | StealthSystem | 5 | [todo]
+GR-35 | Tutorial | TutorialSystem | 5 | [todo]
+GR-36 | Balance pass on prices and income | all | 5 | [todo]
+GR-37 | Phone and gamepad pass, performance profile | all | 5 | [todo]
+GR-38 | Cosmetics and timed 2x boosts for Robux | MonetizationSystem | 5 | [todo]
+</rk-table>
+<rk-callout kind="note" title="Already done.">The design doc's Setup step is finished: Rojo, git, pesde, Module Loader, linting, specs and CI are in this repo. Merging to `main` publishes to the staging place, and a GitHub release publishes to production.</rk-callout>
+
+<h2>Adding gyms later</h2>
+<p>The game launches with five rival gyms: High School Weight Room, Planet Blox, the mid-tier gym, the premium gym and Emerald Gym. None of the code counts them. `RivalGymSystem`, `UnlockSystem` and `GuardSystem` read whatever gyms `GymCatalog` lists, so a new gym is data plus a map.</p>
+<rk-steps>
+Add a GymCatalog entry | name, hours, security, loot table, unlock price, spot on the map
+Build its map in Studio | tag the doors, cameras, loot spots and guard paths the systems look for
+Save the map into RivalGymSystem | as a file, so it's in Git
+Play-test it | the gym appears, locks and unlocks with no code changes
+</rk-steps>
+<rk-callout kind="note" title="When a gym needs code.">A gym that reuses existing security (cameras, lasers, guards, locks) needs no code. One with a new kind of security, such as a guard dog that follows your trail, needs that feature built first, the same way gyms 3 to 5 add theirs in Phase 3.</rk-callout>
+
+<h2>Pacing</h2>
+<p>Starting targets for how long a player takes to unlock each rival gym. They're guesses to tune in the balance pass (GR-36), not measurements. A gym added later gets its own target after gym 5.</p>
+<rk-chart type="bar" title="Target play time to unlock each gym" unit="min">
+Gym 1: 0
+Gym 2: 15
+Gym 3: 60
+Gym 4: 180
+Gym 5: 480
+</rk-chart>
+
+<h2>Rules every system follows</h2>
+<ul>
+<li>**The server decides.** Cash, items, heat, unlocks and getting caught change only on the server. A remote carries a request ("grab this", "place here"), never an amount or a result.</li>
+<li>**Every request is checked.** Distance, phase of day, ownership, bag space and a rate limit, before anything changes.</li>
+<li>**Built for phones first.** Most Roblox players are on phones, so every HUD element and minigame is designed for thumbs, then checked on PC and gamepad.</li>
+<li>**Content is data.** Gyms, equipment, customer types and shop items live in catalogs, so adding more means adding entries, not rewriting systems.</li>
+<li>**Logic gets a spec.** Rating math, heat decay, prices, bag capacity and grid checks are pure functions with Jest specs. Flows get a play-test in Studio.</li>
+<li>**One feature per branch.** Each work item is a pull request that passes the five checks in CLAUDE.md before it merges.</li>
+</ul>
+
+<h2>Risks</h2>
+<rk-callout kind="risk" title="Duplicated items.">Dupes kill tycoon economies. Session-locked profiles, server-only inventory and a unique id per item close the usual holes; GR-1 gets specs for rejoin and server-hop cases.</rk-callout>
+<rk-callout kind="risk" title="Two-player carrying.">The hardest feature in the game: physics owned by two clients at once fights itself. Prototype it early in Phase 3, with the server moving the machine between both players' hands.</rk-callout>
+<rk-callout kind="warn" title="Guards on the server.">Vision cones mean raycasts. Checking 10 times a second for a few guards per gym is cheap; checking every frame for every guard is not.</rk-callout>
+<rk-callout kind="warn" title="Rhythm minigame on touch.">Act Natural must be playable with thumbs and forgiving of lag, since its timing is judged on the server. Try it on a phone before building more around it.</rk-callout>
+
+<h2>How each work item gets built</h2>
+<rk-steps>
+Pick the next item | one GR item per branch, in roadmap order
+Plan the system | where it lives, what it saves, what the client may ask for
+Write specs for the logic | before or alongside the code
+Build and sync | Rojo syncs the files into your dev place
+Play-test in Studio | check it in play, read the output log for loader errors
+Run the five checks | build, sourcemap, analyze, selene, stylua
+Merge | the pull request goes to `main`, which publishes to staging
+</rk-steps>
+
+<h2>After launch</h2>
+<p>The design doc's extra features, waiting for player feedback. Drag them between columns to plan; the board exports to markdown.</p>
+<rk-board title="Extra features" columns="Next,Later,Maybe">
+GR-40 | Crew heists with lookout, hauler and distraction roles | Next
+GR-41 | Distractions: music, spilled shakes, fire drills | Next
+GR-42 | Disguises: staff shirt, delivery uniform, janitor outfit |
+GR-43 | Timed rare spawns like the Mystery Protein Tub |
+GR-44 | Strength stat for carrying heavier items solo |
+GR-45 | Hired staff for your gym |
+GR-46 | Security for your own gym |
+GR-47 | Visiting and rating other players' gyms |
+GR-48 | Gym themes |
+GR-49 | Leaderboards |
+GR-50 | Daily challenges |
+GR-51 | Events: New Year rush, Black Friday |
+GR-52 | New rival gyms after Emerald Gym | Later
+</rk-board>
+
+<footer>Blueprint for Gym Rats, from the "Gym Rats: Game Design Plan" doc. Phase targets and pacing numbers are starting estimates to tune in play-tests.</footer>
