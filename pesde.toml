@@ -18,6 +18,7 @@ default = "https://github.com/pesde-pkg/index"
 default = "https://github.com/UpliftGames/wally-index"
 
 [dependencies]
+Cmdr = { wally = "evaera/cmdr", version = "=1.13.1" }
 ModuleLoader = { wally = "crusherfire/module-loader", version = "=4.0.1" }
 ProfileStore = { wally = "lm-loleris/profilestore", version = "=1.0.3" }
 vide = { name = "centau/vide", version = "^0.4.0" }
