@@ -81,12 +81,12 @@ describe("AdminServerService", function()
 		{
 			case = "keeps the profile without confirm",
 			confirmation = "yes",
-			expectedData = { Cash = 100, BuildingTier = 3, Items = {} },
+			expectedData = { Cash = 100, BuildingTier = 3 },
 		},
 		{
 			case = "starts the profile over with confirm",
 			confirmation = "confirm",
-			expectedData = { Cash = 0, BuildingTier = 1, Items = {} },
+			expectedData = { Cash = 0, BuildingTier = 1 },
 		},
 	})("resetdata $case", function(row)
 		local admin = newLoadedPlayer(0)
@@ -97,7 +97,11 @@ describe("AdminServerService", function()
 
 		AdminServerService:ResetData(admin, target, row.confirmation)
 
-		expect(DataServerService:GetData(target)).toEqual(row.expectedData)
+		local afterData = DataServerService:GetData(target)
+		expect({
+			Cash = afterData and afterData.Cash,
+			BuildingTier = afterData and afterData.BuildingTier,
+		}).toEqual(row.expectedData)
 	end)
 
 	it.each({

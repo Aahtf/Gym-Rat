@@ -3,8 +3,8 @@
 <rk-stats>
 6 | build phases | foundation to launch
 23 | systems | in 6 categories
-39 | work items | GR-1 to GR-39
-15 | items to a playable game | Phases 0 and 1
+40 | work items | GR-1 to GR-39, plus GR-7b
+16 | items to a playable game | Phases 0 and 1
 </rk-stats>
 
 <h2>The game in one loop</h2>
@@ -54,7 +54,7 @@ ShopSystem | Economy | Buying tools, bags, extras and building tiers | 2
 MonetizationSystem | Economy | Robux cosmetics | 5
 InventorySystem | Gameplay | Every item a player owns or carries, with its heat | 1
 DayCycleSystem | Gameplay | The server clock and the switch between night and day | 1
-PlotSystem | Gameplay / HomeGym | Handing out plots and building tiers | 1
+PlotSystem | Gameplay / HomeGym | Handing out walled-off plots, spawning at your garage, naming your gym, building tiers | 1
 PlacementSystem | Gameplay / HomeGym | Grid placement, rotate and cancel, checked on the server | 1
 CustomerSystem | Gameplay / HomeGym | Customers who arrive, use equipment, pay and leave | 1
 RatingSystem | Gameplay / HomeGym | The 1–5 star rating from variety, extras and crowding | 2
@@ -137,6 +137,7 @@ export type Profile = {
 	Tools: { Owned: { string }, Equipped: string },
 	Bags: { Owned: { string }, Equipped: string },
 	BuildingTier: number, -- 1 garage, 2 strip mall, 3 warehouse, 4 mega gym
+	GymName: string, -- filtered; "" shows "{DisplayName}'s Gym"
 	Extras: { [string]: boolean }, -- smoothie bar, sauna, mirrors...
 	UnlockedGyms: { [string]: boolean },
 	Wanted: { [string]: number }, -- how hard each rival gym fights back
@@ -196,8 +197,9 @@ GR-2 | Equipment and gym catalogs | Data | 0 | [done]
 GR-3 | Admin commands: cash and data reset (time and loot come with their systems) | AdminSystem | 0 | [done]
 GR-4 | HUD shell with a UI Labs story | HudSystem | 0 | [done]
 GR-5 | Toast notifications | NotificationSystem | 0 | [done]
-GR-6 | Cash and leaderstat | CurrencySystem | 1 | [progress]
-GR-7 | A plot per player with a garage | PlotSystem | 1 | [todo]
+GR-6 | Cash and leaderstat | CurrencySystem | 1 | [done]
+GR-7 | A plot per player with a garage | PlotSystem | 1 | [progress]
+GR-7b | Visiting: invites and friends' plots | PlotSystem | 1 | [todo]
 GR-8 | Grid placement with rotate and cancel | PlacementSystem | 1 | [todo]
 GR-9 | Bag with a capacity limit | InventorySystem | 1 | [todo]
 GR-10 | Small loot: dumbbells and plates | LootSystem | 1 | [todo]

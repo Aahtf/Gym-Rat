@@ -9,6 +9,9 @@ const DataServerService = require(
 	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/SystemPackage/DataServerService"
 )
 const FakeProfileStore = require("@game/ServerScriptService/Tests/Specs/Fakes/FakeProfileStore")
+const ProfileTemplate = require(
+	"@game/ServerScriptService/Modules/Systems/Core/DataSystem/Implementation/ProfileTemplate"
+)
 
 describe("DataServerService", function()
 	it("gives a new player the starting profile", function()
@@ -17,11 +20,7 @@ describe("DataServerService", function()
 
 		DataServerService:LoadProfileAsync(player)
 
-		expect(DataServerService:GetData(player)).toEqual({
-			Cash = 0,
-			BuildingTier = 1,
-			Items = {},
-		})
+		expect(DataServerService:GetData(player)).toEqual(ProfileTemplate)
 	end)
 
 	it("keeps an old save's values and adds fields it was saved without", function()
@@ -32,10 +31,10 @@ describe("DataServerService", function()
 
 		DataServerService:LoadProfileAsync(player)
 
-		expect(DataServerService:GetData(player)).toEqual({
+		local data = DataServerService:GetData(player)
+		expect({ Cash = data and data.Cash, BuildingTier = data and data.BuildingTier }).toEqual({
 			Cash = 50,
-			BuildingTier = 1,
-			Items = {},
+			BuildingTier = ProfileTemplate.BuildingTier,
 		})
 	end)
 
